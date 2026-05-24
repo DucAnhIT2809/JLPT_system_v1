@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+backend/.env
+
+# Node
+node_modules/
+frontend/dist/
+*.local
+
+# Database (dev)
+*.db
+backend/jlpt_wf.db
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
