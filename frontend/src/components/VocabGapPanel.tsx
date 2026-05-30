@@ -7,10 +7,11 @@ export function VocabGapPanel({ words, gaps }: { words?: string[]; gaps?: Gap[] 
 
   return (
     <div className="card">
-      <h3 className="mt-0 text-base font-semibold text-slate-900">Từ nên ôn thêm</h3>
-      <p className="text-sm text-slate-600">Gợi ý từ vựng trong câu bạn hay sai (T2).</p>
+      <p className="eyebrow">Vocabulary gaps</p>
+      <h3 className="mt-1 text-base font-semibold text-slate-900">Từ nên ôn thêm</h3>
+      <p className="mt-2 text-sm leading-6 text-slate-600">Gợi ý từ vựng trong những câu trả lời sai.</p>
       {list.length === 0 ? (
-        <p className="mt-4 rounded-xl bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">
+        <p className="mt-4 rounded-lg bg-slate-50 px-3 py-4 text-center text-sm text-slate-500">
           Chưa có gợi ý — tiếp tục luyện tập để hệ thống ghi nhận.
         </p>
       ) : (

@@ -7,5 +7,5 @@ const styles: Record<Variant, string> = {
 };
 
 export function Alert({ variant = "info", children }: { variant?: Variant; children: React.ReactNode }) {
-  return <div className={`rounded-xl border px-4 py-3 text-sm ${styles[variant]}`}>{children}</div>;
+  return <div className={`rounded-lg border px-4 py-3 text-sm ${styles[variant]}`}>{children}</div>;
 }

@@ -1,6 +1,7 @@
 import logging
 import random
 import re
+import time
 
 import httpx
 
@@ -29,7 +30,8 @@ DEFAULT_SEEDS: dict[str, dict[str, str]] = {
     "compound_verb": {"word": "話す", "affix": "込", "root": "話"},
 }
 
-_ANSWER_TAG_RE = re.compile(r"<answer>(.*?)</answer>", re.DOTALL)
+_ANSWER_TAG_RE = re.compile(r"<answer>(.*?)(?:</answer>|<answer>)", re.DOTALL)
+_generate_disabled_until = 0.0
 
 
 def _ml_headers() -> dict[str, str]:
@@ -43,7 +45,9 @@ def _ml_headers() -> dict[str, str]:
 def normalize_question_text(text: str) -> str:
     """Chuẩn hóa câu hỏi để hiển thị và gửi classify."""
     out = _ANSWER_TAG_RE.sub("（　）", text)
-    out = out.replace("(　)", "（　）").replace("( )", "（　）")
+    out = re.sub(r"[＿_]{2,}", "（　）", out)
+    out = re.sub(r"〔[^〕]*〕", "（　）", out)
+    out = re.sub(r"[（(]\s*[）)]", "（　）", out)
     return out.strip()
 
 
@@ -170,10 +174,14 @@ def generate_question(
     affix: str | None = None,
     root: str | None = None,
 ) -> GenerateResponse:
+    global _generate_disabled_until
+
     seed = generation_seed(target_label, affix=affix, root=root, word=word)
     test_purpose = LABEL_TO_TEST_PURPOSE.get(target_label, "wordformation_suffix")
     base = settings.ml_service_base_url.rstrip("/")
     if not base:
+        return _mock_generate(target_label)
+    if time.monotonic() < _generate_disabled_until:
         return _mock_generate(target_label)
 
     payload = {
@@ -191,5 +199,6 @@ def generate_question(
         if parsed:
             return parsed
     except Exception as exc:
-        logger.exception("ML generate failed: %s", exc)
+        _generate_disabled_until = time.monotonic() + 60
+        logger.warning("ML generate failed; using fallback for 60s: %s", exc)
     return _mock_generate(target_label)

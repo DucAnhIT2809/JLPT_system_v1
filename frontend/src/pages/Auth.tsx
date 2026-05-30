@@ -36,7 +36,7 @@ export function Auth() {
         <h1 className="page-title">Đăng nhập</h1>
         <p className="page-subtitle">Tài khoản để lưu tiến độ chẩn đoán và luyện tập.</p>
 
-        <div className="mt-6 flex rounded-xl bg-slate-100 p-1">
+        <div className="mt-6 flex rounded-lg bg-slate-100 p-1">
           <button
             type="button"
             className={`flex-1 rounded-lg py-2 text-sm font-semibold transition ${tab === "login" ? "bg-white text-brand-700 shadow-sm" : "text-slate-600"}`}

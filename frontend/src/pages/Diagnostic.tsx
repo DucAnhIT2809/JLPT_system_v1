@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { answerDiagnostic, finishDiagnostic, startDiagnostic } from "../api";
 import { ProgressBar } from "../components/ProgressBar";
@@ -18,8 +18,12 @@ export function Diagnostic() {
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const startedRef = useRef(false);
 
   useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
     startDiagnostic()
       .then((res) => {
         setSessionId(res.session_id);
@@ -46,40 +50,59 @@ export function Diagnostic() {
   }
 
   const q = questions[idx];
+  if (!q) {
+    return (
+      <div className="card">
+        <Spinner label="Đang đồng bộ bài chẩn đoán..." />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
-        <h1 className="page-title">Bài chẩn đoán</h1>
-        <p className="page-subtitle">Xác định nhóm cấu tạo từ bạn còn yếu.</p>
+        <p className="eyebrow">Placement test</p>
+        <h1 className="page-title">Bài chẩn đoán word formation</h1>
+        <p className="page-subtitle">
+          Trong lúc làm bài, hệ thống chỉ lưu đúng/sai. Khi nộp bài, classifier sẽ phân tích từng câu để tạo hồ sơ điểm yếu.
+        </p>
       </div>
       <ProgressBar current={idx + 1} total={questions.length} />
       {error ? <Alert variant="error">{error}</Alert> : null}
       {feedback ? <Alert variant="info">{feedback}</Alert> : null}
+      {analyzing ? (
+        <Alert variant="info">
+          Đang lưu bài làm, gọi classifier và sinh 6 câu luyện tập đầu tiên bằng AI. Vui lòng giữ trang mở trong lúc xử lý.
+        </Alert>
+      ) : null}
       <QuestionCard
         questionText={q.question_text}
         choices={q.choices}
-        disabled={submitting}
+        disabled={submitting || analyzing}
         onSelect={async (selected) => {
+          if (submitting || analyzing || !sessionId) return;
           setSubmitting(true);
+          const isLastQuestion = idx + 1 >= questions.length;
           try {
             setError("");
             const res = await answerDiagnostic(sessionId, q.id, selected);
             setFeedback(res.explanation);
-            if (idx + 1 < questions.length) {
+            if (!isLastQuestion) {
               setTimeout(() => {
-                setIdx((i) => i + 1);
+                setIdx((i) => Math.min(i + 1, questions.length - 1));
                 setFeedback("");
+                setSubmitting(false);
               }, 700);
             } else {
+              setAnalyzing(true);
               const done = await finishDiagnostic(sessionId);
               setCurrentPlanId(done.plan_id);
               nav(`/diagnostic/result?sessionId=${sessionId}`);
             }
           } catch (e) {
             setError(e instanceof Error ? e.message : "Không gửi được câu trả lời");
-          } finally {
             setSubmitting(false);
+            setAnalyzing(false);
           }
         }}
       />

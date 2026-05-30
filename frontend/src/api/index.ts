@@ -68,7 +68,7 @@ export async function getPlan(planId: string) {
 
 export async function finishPractice(planId: string) {
   const res = await api.post(`/practice/${planId}/finish`);
-  return res.data as { message: string; next_plan_id: string };
+  return res.data as { message: string; next_plan_id: string | null };
 }
 
 export async function getPracticeResult(planId: string) {

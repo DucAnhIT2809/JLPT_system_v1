@@ -14,10 +14,11 @@ export function Onboarding() {
   return (
     <div className="mx-auto max-w-lg">
       <div className="card">
-        <h1 className="page-title">Thiết lập mục tiêu</h1>
+        <p className="eyebrow">Onboarding</p>
+        <h1 className="page-title mt-2">Thiết lập mục tiêu</h1>
         <p className="page-subtitle">
           {user ? `Xin chào ${user.display_name}! ` : ""}
-          Chọn cấp JLPT để lấy câu chẩn đoán và sinh câu luyện tập phù hợp.
+          Chọn cấp JLPT để lấy câu test phù hợp. Kết quả đúng/sai sẽ được classifier phân tích sau khi nộp bài.
         </p>
 
         <label className="mt-6 block text-sm font-medium text-slate-700">Cấp độ mục tiêu</label>
@@ -26,7 +27,7 @@ export function Onboarding() {
             <button
               key={lv}
               type="button"
-              className={`rounded-xl border py-3 text-sm font-bold transition ${
+              className={`rounded-lg border py-3 text-sm font-bold transition ${
                 level === lv
                   ? "border-brand-500 bg-brand-600 text-white shadow-sm"
                   : "border-slate-200 bg-white text-slate-700 hover:border-brand-200"

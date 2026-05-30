@@ -49,7 +49,7 @@ export function History() {
         description="Đăng nhập để xem lịch sử các phiên chẩn đoán và luyện tập."
         actionLabel="Đăng nhập"
         actionTo="/auth"
-        icon="📋"
+        icon={<span className="badge bg-slate-100 text-ink-500">History</span>}
       />
     );
   }
@@ -66,15 +66,18 @@ export function History() {
       {error ? <Alert variant="error">{error}</Alert> : null}
 
       {rows.length === 0 && !error ? (
-        <EmptyState
-          title="Chưa có phiên nào"
-          description="Hoàn thành bài chẩn đoán hoặc một phiên luyện tập để thấy lịch sử tại đây."
-          actionLabel="Bắt đầu chẩn đoán"
-          actionTo="/onboarding"
-          icon="📭"
-        />
+        <div className="panel p-8 text-center">
+          <span className="badge bg-brand-50 text-brand-700">Chưa có dữ liệu</span>
+          <h2 className="mt-4 text-xl font-bold text-ink-900">Chưa có phiên nào được lưu.</h2>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-ink-500">
+            Sau khi bạn hoàn thành bài chẩn đoán, backend sẽ lưu session, cập nhật hồ sơ điểm yếu và tạo practice plan bằng model sinh đề.
+          </p>
+          <Link className="btn-primary mt-6" to="/onboarding">
+            Bắt đầu chẩn đoán
+          </Link>
+        </div>
       ) : (
-        <div className="card overflow-hidden p-0">
+        <div className="panel overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -111,7 +114,7 @@ export function History() {
 
       <p className="text-center text-sm text-slate-500">
         <Link to="/dashboard" className="font-medium text-brand-600 hover:underline">
-          ← Về Dashboard
+          Về Dashboard
         </Link>
       </p>
     </div>

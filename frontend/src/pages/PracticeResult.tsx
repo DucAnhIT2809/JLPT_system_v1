@@ -15,7 +15,7 @@ export function PracticeResult() {
   const nextPlanId = new URLSearchParams(search).get("nextPlanId");
 
   useEffect(() => {
-    if (nextPlanId) setCurrentPlanId(nextPlanId);
+    setCurrentPlanId(nextPlanId);
     if (!planId) {
       setLoading(false);
       return;
@@ -37,7 +37,9 @@ export function PracticeResult() {
           <Spinner />
         ) : (
           <>
-            <div className="text-5xl">{pct >= 70 ? "🎉" : "💪"}</div>
+            <span className={`badge ${pct >= 70 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+              {pct >= 70 ? "Ổn định" : "Cần luyện thêm"}
+            </span>
             <h1 className="page-title mt-4">Kết quả luyện tập</h1>
             {score ? (
               <p className="mt-2 text-3xl font-bold text-brand-700">
@@ -45,7 +47,7 @@ export function PracticeResult() {
                 <span className="text-lg font-normal text-slate-500"> / {score.total_questions}</span>
               </p>
             ) : null}
-            <p className="text-sm text-slate-600">{pct}% chính xác · Hồ sơ đã cập nhật</p>
+            <p className="text-sm text-slate-600">{pct}% chính xác · Hồ sơ điểm yếu đã được cập nhật</p>
           </>
         )}
       </div>

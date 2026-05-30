@@ -18,7 +18,7 @@ from app.models import (
 from app.routers.deps import get_current_user
 from app.schemas.diagnostic import AnswerRequest, SessionAnswerOut, SessionResultOut, SessionStartOut
 from app.services.ml_gateway import normalize_question_text
-from app.services.profile import recompute_label_stats
+from app.services.profile import classify_attempts_for_session, recompute_label_stats
 from app.services.questions import load_question_snapshot, snapshot_question
 from app.services.recommendation import create_practice_plan
 
@@ -34,22 +34,14 @@ def _question_to_item(q: QuestionBank) -> dict:
         "id": str(snap.id),
         "question_text": normalize_question_text(snap.question_text),
         "choices": list(snap.choices),
-        "label": snap.label,
     }
 
 
-def _stratified_pick(db: Session, level: str | None, per_label: int = 7) -> list[QuestionBank]:
-    questions: list[QuestionBank] = []
-    for label in WF_LABELS:
-        stmt = select(QuestionBank).where(
-            QuestionBank.is_active.is_(True),
-            QuestionBank.label == label,
-        )
-        if level:
-            stmt = stmt.where(QuestionBank.level == level)
-        picked = db.scalars(stmt.order_by(func.random()).limit(per_label)).all()
-        questions.extend(picked)
-    return questions
+def _random_bank_pick(db: Session, level: str | None, limit: int) -> list[QuestionBank]:
+    stmt = select(QuestionBank).where(QuestionBank.is_active.is_(True))
+    if level:
+        stmt = stmt.where(QuestionBank.level == level)
+    return db.scalars(stmt.order_by(func.random()).limit(limit)).all()
 
 
 def _load_diagnostic_questions(db: Session, level: str) -> list[QuestionBank]:
@@ -71,10 +63,12 @@ def _load_diagnostic_questions(db: Session, level: str) -> list[QuestionBank]:
         if len(ordered) >= TARGET_DIAGNOSTIC_COUNT:
             return ordered[:TARGET_DIAGNOSTIC_COUNT]
 
-    questions = _stratified_pick(db, level)
+    # Diagnostic bank questions are treated as unlabeled content. The learner
+    # profile is built after submission by classifying each attempted question.
+    questions = _random_bank_pick(db, level, TARGET_DIAGNOSTIC_COUNT)
     if len(questions) < TARGET_DIAGNOSTIC_COUNT:
-        # Ngân hàng có thể chỉ có một level (vd. toàn N3) — lấy thêm không lọc level
-        extra = _stratified_pick(db, None)
+        # Ngân hàng có thể chỉ có một level (vd. toàn N3) — lấy thêm không lọc level.
+        extra = _random_bank_pick(db, None, TARGET_DIAGNOSTIC_COUNT)
         seen = {q.id for q in questions}
         for q in extra:
             if q.id not in seen:
@@ -136,7 +130,7 @@ def answer(
             question_id=snap.id,
             selected_index=payload.selected_index,
             is_correct=is_correct,
-            label=snap.label,
+            label="unclassified",
             response_time_ms=payload.response_time_ms,
         )
     )
@@ -144,8 +138,8 @@ def answer(
     return SessionAnswerOut(
         is_correct=is_correct,
         correct_index=snap.correct_index,
-        label=snap.label,
-        explanation=f"Nhóm câu hỏi: {snap.label}. Đáp án đúng là lựa chọn {snap.correct_index + 1}.",
+        label="pending",
+        explanation=f"Đã lưu kết quả. Classifier sẽ phân tích dạng bài khi bạn nộp toàn bộ bài test.",
     )
 
 
@@ -159,8 +153,9 @@ def finish(session_id: str, current_user: User = Depends(get_current_user), db: 
     sess.total_questions = len(attempts)
     sess.finished_at = datetime.now(timezone.utc)
 
+    classify_attempts_for_session(db, sess.id)
     recompute_label_stats(db, str(current_user.id))
-    plan = create_practice_plan(db, str(current_user.id), target_count=20, reason="post_diagnostic")
+    plan = create_practice_plan(db, str(current_user.id), target_count=6, reason="post_diagnostic")
 
     profile = db.get(LearnerProfile, current_user.id)
     if profile:
@@ -176,9 +171,8 @@ def result(session_id: str, current_user: User = Depends(get_current_user), db: 
         raise HTTPException(status_code=404, detail="Session not found")
     attempts_all = db.scalars(select(QuestionAttempt).where(QuestionAttempt.session_id == sess.id)).all()
     stats = {}
-    labels = {a.label for a in attempts_all}
-    for label in labels:
-        attempts = [a for a in attempts_all if a.label == label]
+    for label in WF_LABELS:
+        attempts = [a for a in attempts_all if (a.predicted_label or a.label) == label]
         correct = sum(1 for a in attempts if a.is_correct)
         stats[label] = {
             "attempt_count": len(attempts),

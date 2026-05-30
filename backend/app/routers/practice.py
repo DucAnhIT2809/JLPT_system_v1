@@ -18,7 +18,7 @@ from app.models import (
 from app.routers.deps import get_current_user
 from app.schemas.diagnostic import AnswerRequest
 from app.schemas.practice import CreatePlanRequest, PlanOut
-from app.services.profile import recompute_label_stats
+from app.services.profile import classify_attempts_for_session, recompute_label_stats
 from app.services.ml_gateway import normalize_question_text
 from app.services.questions import get_question_by_id, load_question_snapshot, snapshot_question
 from app.services.recommendation import create_practice_plan
@@ -59,6 +59,8 @@ def get_plan(plan_id: str, current_user: User = Depends(get_current_user), db: S
     plan = db.get(PracticePlan, uuid.UUID(plan_id))
     if not plan or plan.user_id != current_user.id:
         raise HTTPException(status_code=404, detail="Plan not found")
+    if plan.is_completed:
+        raise HTTPException(status_code=400, detail="Practice plan already completed")
     items = db.scalars(
         select(PracticePlanItem)
         .where(PracticePlanItem.plan_id == plan.id)
@@ -130,30 +132,48 @@ def answer(
 
     if snap:
         correct_index = snap.correct_index
-        label = snap.label
+        label = "unclassified"
         bank_qid = snap.id
         gen_qid = None
+        predicted_label = None
+        label_confidence = None
     else:
         correct_index = int(gq.correct_index)
         label = str(gq.label)
         bank_qid = None
         gen_qid = gq.id
+        predicted_label = label
+        label_confidence = 1.0
 
     is_correct = payload.selected_index == correct_index
-    db.add(
-        QuestionAttempt(
+    attempt_stmt = select(QuestionAttempt).where(QuestionAttempt.session_id == session.id)
+    if bank_qid:
+        attempt_stmt = attempt_stmt.where(QuestionAttempt.question_id == bank_qid)
+    else:
+        attempt_stmt = attempt_stmt.where(QuestionAttempt.generated_qid == gen_qid)
+
+    attempt = db.scalar(attempt_stmt)
+    if attempt is None:
+        attempt = QuestionAttempt(
             session_id=session.id,
             user_id=current_user.id,
-            question_id=bank_qid,
-            generated_qid=gen_qid,
-            selected_index=payload.selected_index,
-            is_correct=is_correct,
-            label=label,
-            response_time_ms=payload.response_time_ms,
         )
-    )
+        db.add(attempt)
+
+    attempt.question_id = bank_qid
+    attempt.generated_qid = gen_qid
+    attempt.selected_index = payload.selected_index
+    attempt.is_correct = is_correct
+    attempt.label = label
+    attempt.predicted_label = predicted_label
+    attempt.label_confidence = label_confidence
+    attempt.response_time_ms = payload.response_time_ms
     db.commit()
-    return {"is_correct": is_correct, "correct_index": correct_index, "label": label}
+    return {
+        "is_correct": is_correct,
+        "correct_index": correct_index,
+        "label": predicted_label or "pending",
+    }
 
 
 @router.post("/{plan_id}/finish")
@@ -174,10 +194,10 @@ def finish(plan_id: str, current_user: User = Depends(get_current_user), db: Ses
     session.finished_at = datetime.now(timezone.utc)
     plan.is_completed = True
 
+    classify_attempts_for_session(db, session.id)
     recompute_label_stats(db, str(current_user.id))
-    next_plan = create_practice_plan(db, str(current_user.id), 20, "post_practice")
     db.commit()
-    return {"message": "ok", "next_plan_id": str(next_plan.id)}
+    return {"message": "ok", "next_plan_id": None}
 
 
 @router.get("/{plan_id}/result")

@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     ml_internal_token: str = "internal-token-for-ml-routes"
     ml_service_base_url: str = "https://componented-dinorah-contradictively.ngrok-free.dev"
     ml_classify_timeout_seconds: float = 30.0
-    ml_generate_timeout_seconds: float = 120.0
+    ml_generate_timeout_seconds: float = 15.0
     bert_3class_path: str = "models_ai/bert_3class"
     bert_2class_path: str = "models_ai/bert_2class"
 

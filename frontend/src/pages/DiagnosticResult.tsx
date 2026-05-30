@@ -41,13 +41,16 @@ export function DiagnosticResult() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="card text-center">
-        <span className="text-4xl">🎯</span>
-        <h1 className="page-title mt-3">Kết quả chẩn đoán</h1>
-        <p className="page-subtitle">Hồ sơ học tập đã được cập nhật. Bộ luyện tập đầu tiên đã sẵn sàng.</p>
+        <span className="badge bg-brand-50 text-brand-700">BERT analysis complete</span>
+        <h1 className="page-title mt-4">Kết quả chẩn đoán</h1>
+        <p className="page-subtitle">
+          Các câu vừa làm đã được phân loại thành tiền tố, hậu tố và động từ ghép. Bộ luyện tập đầu tiên đã được sinh theo điểm yếu.
+        </p>
       </div>
 
       <div className="card">
-        <h2 className="mt-0 text-lg font-semibold">Điểm yếu theo nhãn</h2>
+        <p className="eyebrow">Weakness profile</p>
+        <h2 className="mt-1 text-lg font-semibold text-ink-900">Điểm yếu theo dạng bài</h2>
         <WeaknessChart items={stats} />
       </div>
 

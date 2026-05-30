@@ -16,10 +16,10 @@ export function QuestionCard({ questionText, choices, disabled, onSelect }: Prop
             type="button"
             key={`${c}-${idx}`}
             disabled={disabled}
-            className="group flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3.5 text-left transition hover:border-brand-300 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="group flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50/50 px-4 py-3.5 text-left transition hover:border-brand-300 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
             onClick={() => onSelect(idx)}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-brand-700 shadow-sm ring-1 ring-slate-200 group-hover:ring-brand-200">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white text-sm font-bold text-brand-700 shadow-sm ring-1 ring-slate-200 group-hover:ring-brand-200">
               {idx + 1}
             </span>
             <span className="pt-0.5 font-medium text-slate-800">{c}</span>

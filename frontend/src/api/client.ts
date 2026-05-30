@@ -4,7 +4,7 @@ import axios from "axios";
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
   withCredentials: true,
-  timeout: 120_000,
+  timeout: 300_000,
 });
 
 function formatApiError(detail: unknown, status?: number): string {
@@ -42,7 +42,7 @@ api.interceptors.response.use(
 
     if (!error.response) {
       if (error.code === "ECONNABORTED") {
-        error.message = "Máy chủ phản hồi quá lâu (sinh câu ML có thể mất ~1 phút). Thử lại sau.";
+        error.message = "Máy chủ phản hồi quá lâu. Sinh đề AI có thể mất vài phút nếu model đang bận.";
       } else {
         error.message =
           "Không gọi được API. (1) Chạy backend port 8001. (2) Chạy frontend bằng npm run dev (không mở file HTML trực tiếp). (3) Refresh trang.";

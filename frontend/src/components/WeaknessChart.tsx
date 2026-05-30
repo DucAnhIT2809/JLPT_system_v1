@@ -13,7 +13,7 @@ export function WeaknessChart({ items }: { items: Item[] }) {
 
   return (
     <div className="mt-4">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Tỷ lệ sai theo nhãn (%)</p>
+      <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-500">Tỷ lệ sai theo nhãn (%)</p>
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -22,9 +22,9 @@ export function WeaknessChart({ items }: { items: Item[] }) {
             <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
             <Tooltip
               formatter={(v: number) => [`${v}%`, "Tỷ lệ sai"]}
-              contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0" }}
+              contentStyle={{ borderRadius: 8, border: "1px solid #e2e8f0" }}
             />
-            <Bar dataKey="value" fill="#2563eb" radius={[8, 8, 0, 0]} maxBarSize={56} />
+            <Bar dataKey="value" fill="#0e7490" radius={[6, 6, 0, 0]} maxBarSize={56} />
           </BarChart>
         </ResponsiveContainer>
       </div>
